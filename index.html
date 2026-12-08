@@ -92,6 +92,29 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
 .medal .md{display:block;font-size:.8rem;font-weight:700}
 .medal.new{animation:pop .9s 2}
 @keyframes pop{50%{transform:scale(1.25) rotate(-6deg)}}
+#dlg{position:fixed;top:0;left:0;right:0;bottom:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+#dlg[hidden]{display:none}
+.dbox{background:var(--panel);color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:440px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:center}
+.dbox h2,.dbox h3{margin:0}.dbox p{margin:0}
+.dbox input{font:inherit;font-size:1.3rem;padding:10px;border-radius:12px;border:3px solid var(--accent);width:100%;text-align:center;background:#fff;color:#23284d}
+.adm{border-top:2px solid var(--muted);padding-top:10px}
+.af{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:.85rem;color:var(--muted)}
+.af input{font-size:1.1rem;padding:6px;margin-top:2px}
+.ab{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.sm{font-size:1rem;min-height:44px;padding:8px 14px}
+.sm.bad{background:var(--bad)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.gr{font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:6px;align-items:center;margin:8px 0}
+.none{grid-column:1/-1;color:var(--muted)}
+.medals{grid-template-columns:repeat(3,1fr)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.gi{background:var(--panel);border-radius:14px;padding:8px 2px;text-align:center;border:3px dashed var(--muted);opacity:.55}
+.gi.on{opacity:1;border:3px solid var(--accent)}
+.gi .me{display:block;font-size:2rem;line-height:1.2}
+.gi .gn{display:block;font-size:.72rem;font-weight:800;line-height:1.15}
+.gi .gq{display:block;font-size:.68rem;color:var(--muted)}
+.gh{font-size:1.1rem;margin:6px 0 0;align-self:flex-start}
+.rewsum{font-weight:800;color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -103,6 +126,7 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
     <div class="lvl" id="levels"></div>
     <div class="lvdesc" id="lvdesc"></div>
     <div class="games" id="games"></div>
+    <div class="row2"><button class="snd" id="galOpen">🖼️ Galerie</button><button class="snd" id="admOpen">🔒 Admin</button></div>
     <button class="snd" id="snd"></button>
   </section>
   <section id="game" hidden>
@@ -120,10 +144,19 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
     </div>
     <div class="opts" id="opts" hidden></div>
     <button class="big" id="roll">Würfeln</button>
-    <section class="rew" aria-label="Belohnungen"><h2>Deine Belohnungen</h2><div class="streak" id="streak"></div><div class="goal" id="goal"></div><div class="medals" id="medals"></div></section>
+    <section class="rew" aria-label="Belohnungen"><h2>Deine Belohnungen</h2><div class="streak" id="streak"></div><div class="goal" id="goal"></div><div class="medals" id="medals"></div><div class="gr" id="graceRow"></div><button class="sm" id="galBtn">🖼️ Galerie ansehen</button></section>
     <p class="rules" id="rules"></p>
   </section>
+  <section id="gallery" hidden>
+    <button class="back" id="gback">← Zurück</button>
+    <h1>Galerie 🖼️</h1>
+    <div class="lvl" id="galtabs"></div>
+    <div class="rewsum" id="galsum"></div>
+    <h2 class="gh">Serien-Belohnungen</h2><div class="gal" id="gal1"></div>
+    <h2 class="gh">Sammel-Sticker</h2><div class="gal" id="gal2"></div>
+  </section>
 </main>
+<div id="dlg" hidden><div class="dbox" id="dbox"></div></div>
 <div id="fwbox" hidden><canvas id="fw"></canvas><div id="fwmsg"></div></div>
 <template id="t-zahn"><svg class="face" viewBox="0 0 220 240" aria-label="Gesicht mit Zähnen">
 <defs><clipPath id="mouth"><ellipse cx="95" cy="120" rx="40" ry="24"/></clipPath><linearGradient id="skinG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbdcbc"/><stop offset="1" stop-color="#e8b184"/></linearGradient>
@@ -165,7 +198,10 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
     zahn:{name:"Zähneputzen",e:"🪥",title:"Zahnputz-Würfelspiel 🪥",win:"Zwei Minuten geputzt – blitzblanke Zähne ✨",finale:true,
       items:[{e:"🪥",m:"Zahnbürste genommen!"},{e:"💧",m:"Wasser an!"},{e:"🧴",m:"Zahnpasta drauf!"},{e:"✨",m:"Geputzt!",late:true}]}
   };
-  var MEDALS=[{d:2,e:"🥉",n:"Bronze-Medaille"},{d:4,e:"🥈",n:"Silber-Medaille"},{d:7,e:"🥇",n:"Gold-Medaille"},{d:14,e:"🏆",n:"Pokal"}];
+  var TIERS=[{d:2,e:"🥉",n:"Bronze-Medaille"},{d:3,e:"⭐",n:"Stern"},{d:4,e:"🥈",n:"Silber-Medaille"},{d:5,e:"🌟",n:"Glitzerstern"},{d:7,e:"🥇",n:"Gold-Medaille"},{d:9,e:"💫",n:"Sternschnuppe"},{d:10,e:"🎖️",n:"Ehrenschleife"},{d:14,e:"🏆",n:"Pokal"},{d:21,e:"🏅",n:"Meister-Orden"},{d:30,e:"👑",n:"Krone"},{d:50,e:"💎",n:"Diamant"},{d:100,e:"🚀",n:"Raketen-Held"}];
+  var STICKERS=[{c:5,e:"🎈",n:"Luftballon"},{c:10,e:"🎨",n:"Malkasten"},{c:20,e:"🧸",n:"Teddy"},{c:35,e:"🦖",n:"Dino"},{c:50,e:"🌈",n:"Regenbogen"},{c:75,e:"🏰",n:"Schloss"},{c:100,e:"🦄",n:"Einhorn"}];
+  var PWH=7595933947673282;
+  function h53(s){var a=0xdeadbeef,b=0x41c6ce57;for(var i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)}
   var faces=["⚀","⚁","⚂","⚃","⚄","⚅"];
   var QN=["Oben links","Oben rechts","Unten rechts","Unten links"];
   var POS=[[-42,-46],[-2,-46],[-2,-14],[-42,-14]];
@@ -176,33 +212,114 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
   /* ---------- Belohnungen (pro Spiel) ---------- */
   function iso(dt){return dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2)}
   function dayOff(n){var d=new Date();d.setDate(d.getDate()+n);return iso(d)}
+  function dayDiff(last){if(!last)return 9999;var p=last.split("-"),a=new Date(+p[0],+p[1]-1,+p[2],12),n=new Date(),b=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12);return Math.round((b-a)/864e5)}
   function loadR(id){var o=null;try{o=JSON.parse(sget("w-rew-"+id,"null"))}catch(e){}
-    return (o&&typeof o.streak==="number")?o:{last:"",streak:0,best:0,total:0}}
-  function curStreak(id){var m=loadR(id);return(m.last===iso(new Date())||m.last===dayOff(-1))?m.streak:0}
-  function bestMedal(m){var b=null;MEDALS.forEach(function(x){if((m.best||0)>=x.d)b=x});return b}
+    if(!(o&&typeof o.streak==="number"))o={last:"",streak:0,best:0,total:0,grace:1};
+    if(typeof o.grace!=="number")o.grace=1;if(typeof o.total!=="number")o.total=0;if(typeof o.best!=="number")o.best=o.streak||0;
+    return o}
+  function saveR(id,m){sset("w-rew-"+id,JSON.stringify(m))}
+  function missedDays(m){var d=dayDiff(m.last);return(d>=2&&d<9999)?d-1:0}
+  function canGrace(m){var k=missedDays(m);return m.streak>0&&k>=1&&k<=m.grace}
+  function curStreak(id){var m=loadR(id);return(dayDiff(m.last)<=1||canGrace(m))?m.streak:0}
+  function earnedT(m){return TIERS.filter(function(x){return(m.best||0)>=x.d})}
+  function earnedS(m){return STICKERS.filter(function(x){return(m.total||0)>=x.c})}
+  function topEmoji(id){var e=earnedT(loadR(id));return e.length?e[e.length-1].e:""}
+  function openDlg(html){$("dbox").innerHTML=html;$("dlg").hidden=false}
+  function closeDlg(){$("dlg").hidden=true}
+  function refresh(){if(!game.hidden)renderRew();if(!home.hidden)renderHome()}
   function renderRew(){
-    var m=loadR(gid),s=curStreak(gid),box=$("medals");
+    var m=loadR(gid),s=curStreak(gid),box=$("medals"),pend=canGrace(m)&&dayDiff(m.last)>=2;
     box.innerHTML="";
-    MEDALS.forEach(function(x,i){
-      var on=(m.best||0)>=x.d,d=document.createElement("div");
-      d.className="medal"+(on?" on":"")+(i===newest?" new":"");
-      d.innerHTML='<span class="me">'+x.e+'</span><span class="md">'+x.d+' Tage</span>';
-      d.title=x.n;box.appendChild(d);
-    });
-    var nx=null;MEDALS.forEach(function(x){if(!nx&&s<x.d)nx=x});
+    var show=earnedT(m).slice(-3).map(function(x){return{x:x,l:x.d+" Tage"}}).concat(earnedS(m).slice(-3).map(function(x){return{x:x,l:x.c+"×"}}));
+    if(!show.length)box.innerHTML='<div class="none">Noch keine Belohnung – leg los! 💪</div>';
+    show.forEach(function(o){var d=document.createElement("div");d.className="medal on"+((Array.isArray(newest)&&newest.indexOf(o.x)>=0)?" new":"");d.innerHTML='<span class="me">'+o.x.e+'</span><span class="md">'+o.l+'</span>';d.title=o.x.n;box.appendChild(d)});
+    var nx=null;TIERS.forEach(function(x){if(!nx&&s<x.d)nx=x});
     $("streak").textContent="🔥 "+s+(s===1?" Tag":" Tage")+" in Folge";
-    $("goal").textContent=nx?("Noch "+(nx.d-s)+(nx.d-s===1?" Tag":" Tage")+" bis "+nx.e+" "+nx.n):"Du hast alle Belohnungen! Super! 🎉";
+    $("goal").textContent=pend?"Ein Tag ist ausgefallen – rette deine Serie mit einem Karenztag!":(nx?("Noch "+(nx.d-s)+(nx.d-s===1?" Tag":" Tage")+" bis "+nx.e+" "+nx.n):"Alle Serien-Belohnungen geschafft! 🎉");
+    var gr=$("graceRow");gr.innerHTML="";
+    var info=document.createElement("div");info.textContent="🛡️ Karenztage: "+m.grace;gr.appendChild(info);
+    if(pend){var b=document.createElement("button");b.className="sm";b.textContent="🛡️ Karenztag einlösen";b.onclick=function(){graceDialog(gid)};gr.appendChild(b)}
   }
   function recordDay(){
-    var m=loadR(gid),t=iso(new Date()),before=m.best||0;
-    if(m.last!==t){m.streak=(m.last===dayOff(-1))?m.streak+1:1;m.last=t;m.total=(m.total||0)+1}
-    m.best=Math.max(before,m.streak);
-    sset("w-rew-"+gid,JSON.stringify(m));
-    var nw=null;MEDALS.forEach(function(x,i){if(before<x.d&&m.best>=x.d){nw=x;newest=i}});
-    renderRew();return nw;
+    var m=loadR(gid),bb=m.best,bt=m.total,d=dayDiff(m.last);
+    if(d!==0){
+      if(d===1){m.streak+=1;if(m.streak%7===0)m.grace=Math.min(3,m.grace+1)}else m.streak=1;
+      m.last=iso(new Date());m.total+=1;
+    }
+    m.best=Math.max(m.best,m.streak);saveR(gid,m);
+    var nw=[];
+    TIERS.forEach(function(x){if(bb<x.d&&m.best>=x.d)nw.push(x)});
+    STICKERS.forEach(function(x){if(bt<x.c&&m.total>=x.c)nw.push(x)});
+    newest=nw;renderRew();return nw;
+  }
+  function graceDialog(id){
+    var m=loadR(id),done=function(){closeDlg();refresh()};
+    if(!canGrace(m)||dayDiff(m.last)<2){openDlg('<h2>🛡️ Karenztag</h2><p>Gerade nicht nötig – deine Serie läuft! 🎉</p><button class="big" id="dx">OK</button>');$("dx").onclick=done;return}
+    var k=missedDays(m),tk=make(rnd(1,6));
+    openDlg('<h2>🛡️ Karenztag</h2><p>'+(k===1?"Gestern wurde nicht gespielt.":k+" Tage wurden nicht gespielt.")+' Löse die Aufgabe, dann läuft deine Serie weiter!</p><div class="task" id="gt"></div><div class="opts" id="go"></div><button class="sm" id="gx">Später</button>');
+    $("gt").textContent=tk.txt+" = ?";$("gx").onclick=done;
+    tk.list.forEach(function(v){
+      var b=document.createElement("button");b.className="opt";b.textContent=v;
+      b.onclick=function(){
+        if(v===tk.ans){
+          var mm=loadR(id);mm.grace=Math.max(0,mm.grace-k);mm.last=dayOff(-1);saveR(id,mm);
+          $("dbox").innerHTML='<h2>🛡️ Geschafft!</h2><p>Karenztag eingelöst – deine Serie von '+mm.streak+' Tagen läuft weiter!</p><button class="big" id="dx">Weiter</button>';$("dx").onclick=done;
+        }else{b.classList.add("bad");setTimeout(function(){b.classList.remove("bad")},350)}
+      };
+      $("go").appendChild(b);
+    });
+  }
+  function graceCheck(){if(game.hidden)return;var m=loadR(gid);if(canGrace(m)&&dayDiff(m.last)>=2)graceDialog(gid)}
+
+  /* ---------- Galerie ---------- */
+  var galId="zahn",galFrom="home";
+  function openGallery(from,id){galFrom=from;galId=id||galId;home.hidden=true;game.hidden=true;$("gallery").hidden=false;renderGallery();window.scrollTo(0,0)}
+  $("gback").onclick=function(){$("gallery").hidden=true;if(galFrom==="game"){game.hidden=false;renderRew()}else{home.hidden=false;renderHome()}};
+  function renderGallery(){
+    var m=loadR(galId),tabs=$("galtabs");tabs.innerHTML="";
+    Object.keys(GAMES).forEach(function(id){
+      var b=document.createElement("button");b.className="lv"+(id===galId?" on":"");b.textContent=GAMES[id].e+" "+GAMES[id].name.split(" ")[0];
+      b.onclick=function(){galId=id;renderGallery()};tabs.appendChild(b);
+    });
+    var g1=$("gal1"),g2=$("gal2");g1.innerHTML="";g2.innerHTML="";
+    function item(x,on,req){var d=document.createElement("div");d.className="gi"+(on?" on":"");d.innerHTML='<span class="me">'+(on?x.e:"🔒")+'</span><span class="gn">'+x.n+'</span><span class="gq">'+req+'</span>';return d}
+    TIERS.forEach(function(x){g1.appendChild(item(x,(m.best||0)>=x.d,x.d+" Tage in Folge"))});
+    STICKERS.forEach(function(x){g2.appendChild(item(x,(m.total||0)>=x.c,x.c+" Tage gespielt"))});
+    $("galsum").textContent=(earnedT(m).length+earnedS(m).length)+" von "+(TIERS.length+STICKERS.length)+" gesammelt";
   }
 
-  /* ---------- Startseite ---------- */
+  /* ---------- Admin ---------- */
+  function adminDialog(){
+    openDlg('<h2>🔒 Admin</h2><p>Passwort eingeben:</p><input id="pw" type="password" autocomplete="off" autocapitalize="off"><div class="hint" id="pwe"></div><button class="big" id="pwok">OK</button><button class="sm" id="pwx">Abbrechen</button>');
+    $("pwok").onclick=function(){if(h53($("pw").value.trim())===PWH)adminPanel();else $("pwe").textContent="Falsches Passwort"};
+    $("pwx").onclick=closeDlg;
+  }
+  function adminPanel(){
+    var box=$("dbox");
+    box.innerHTML='<h2>🔒 Admin</h2><p class="hint">Serie = Tage in Folge bisher (der heutige Tag zählt erst nach dem Spielen). Karenztage: 1 Aufgabe löst 1 ausgefallenen Tag ein.</p>';
+    function ni(i,mx){var v=parseInt($(i).value,10);return isNaN(v)||v<0?0:Math.min(v,mx)}
+    Object.keys(GAMES).forEach(function(id){
+      var m=loadR(id),w=document.createElement("div");w.className="adm";
+      w.innerHTML='<h3>'+GAMES[id].e+' '+GAMES[id].name+'</h3><div class="af"><label>Serie (Tage)<input type="number" inputmode="numeric" id="a-s-'+id+'" value="'+m.streak+'"></label><label>Bestwert<input type="number" inputmode="numeric" id="a-b-'+id+'" value="'+m.best+'"></label><label>Gesamt gespielt<input type="number" inputmode="numeric" id="a-t-'+id+'" value="'+m.total+'"></label><label>Karenztage<input type="number" inputmode="numeric" id="a-g-'+id+'" value="'+m.grace+'"></label></div><div class="ab"><button class="sm" id="a-ok-'+id+'">Speichern</button><button class="sm bad" id="a-rs-'+id+'">Zurücksetzen</button></div><div class="hint" id="a-m-'+id+'"></div>';
+      box.appendChild(w);
+      $("a-ok-"+id).onclick=function(){
+        var mm=loadR(id);mm.streak=ni("a-s-"+id,9999);mm.total=ni("a-t-"+id,9999);mm.grace=ni("a-g-"+id,9);mm.best=Math.max(ni("a-b-"+id,9999),mm.streak);
+        if(mm.streak>0){if(mm.last!==iso(new Date()))mm.last=dayOff(-1)}else mm.last="";
+        saveR(id,mm);$("a-m-"+id).textContent="Gespeichert ✓";
+      };
+      var armed=false;
+      $("a-rs-"+id).onclick=function(){
+        var b=$("a-rs-"+id);
+        if(!armed){armed=true;b.textContent="Sicher? Nochmal tippen";return}
+        saveR(id,{last:"",streak:0,best:0,total:0,grace:1});adminPanel();
+      };
+    });
+    var c=document.createElement("button");c.className="big";c.textContent="Fertig";c.onclick=function(){closeDlg();refresh()};box.appendChild(c);
+  }
+  $("admOpen").onclick=adminDialog;
+  $("galOpen").onclick=function(){openGallery("home")};
+  $("galBtn").onclick=function(){openGallery("game",gid)};
+
   var soundOn=sget("w-sound","1")==="1";
   function renderSnd(){$("snd").textContent=soundOn?"🔊 Ton an":"🔇 Ton aus"}
   $("snd").onclick=function(){soundOn=!soundOn;sset("w-sound",soundOn?"1":"0");renderSnd();if(soundOn)beep(660)};
@@ -210,9 +327,9 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
     renderSnd();
     var box=$("games");box.innerHTML="";
     Object.keys(GAMES).forEach(function(id){
-      var g=GAMES[id],b=document.createElement("button"),bm=bestMedal(loadR(id));
+      var g=GAMES[id],b=document.createElement("button"),m=loadR(id),te=topEmoji(id);
       b.className="gcard";
-      b.innerHTML='<span class="ge">'+g.e+'</span><span class="gt">'+g.name+'</span><span class="gs">🔥 '+curStreak(id)+(bm?" · "+bm.e:"")+'</span>';
+      b.innerHTML='<span class="ge">'+g.e+'</span><span class="gt">'+g.name+'</span><span class="gs">🔥 '+curStreak(id)+(te?" · "+te:"")+((canGrace(m)&&dayDiff(m.last)>=2)?" · 🛡️ Karenztag!":"")+'</span>';
       b.onclick=function(){openGame(id)};
       box.appendChild(b);
     });
@@ -241,7 +358,7 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
     $("gtitle").textContent=G.title;
     $("figure").innerHTML=$("t-"+id).innerHTML;
     svg=$("figure").querySelector("svg");
-    resetUI();renderRew();
+    resetUI();renderRew();setTimeout(graceCheck,300);
     $("rules").textContent="Stufe "+LVN[level]+" · 1–2: Plus · 3–4: Minus · 5–6: Mal";
     window.scrollTo(0,0);
   }
@@ -340,10 +457,10 @@ svg.scrub #g0,svg.scrub #g2{animation:scrub .28s ease-in-out infinite}
     fwRaf=requestAnimationFrame(frame);
   }
   function win(){
-    var nw=recordDay();
-    hint.innerHTML='<span class="win">'+G.win+'</span>'+(nw?'<br><span class="win">Neu: '+nw.e+' '+nw.n+'!</span>':'');
+    var nw=recordDay(),txt=nw.map(function(x){return x.e+" "+x.n}).join(" · ");
+    hint.innerHTML='<span class="win">'+G.win+'</span>'+(txt?'<br><span class="win">Neu: '+txt+'!</span>':'');
     die.textContent="⭐";roll.textContent="Nochmal spielen";roll.disabled=false;
-    fireworks(G.win+(nw?"<br>"+nw.e+" "+nw.n+"!":""));
+    fireworks(G.win+(txt?"<br>"+txt:""));
   }
 
   /* ---------- Putz-Finale (nur Zähneputzen) ---------- */
